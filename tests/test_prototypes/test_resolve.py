@@ -234,3 +234,12 @@ def test_preserve_type_keeps_containers_inside_annotated_fields():
     # then
     assert isinstance(holder, Holder)
     assert type(holder.data) is MyDict
+
+
+def test_resolve_against_prototype_itself_raises_a_clear_type_error():
+    # Prototype itself has no fields: it would otherwise be taken for a dynamic
+    # schema and called, failing with "Prototype() takes no arguments"
+    with pytest.raises(TypeError) as exc:
+        resolve({}, Prototype)
+
+    assert "subclass of smartconfig.Prototype" in str(exc.value)

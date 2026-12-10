@@ -424,12 +424,16 @@ This produces:
 splice
 ~~~~~~
 
-Copies a subtree from elsewhere in the configuration.
+Copies a value from elsewhere in the configuration, or from a variable.
 
-**Input**: A string keypath (e.g., ``"x.b"``). The node at that keypath is resolved and inserted at the splice location.
+**Input**: A string keypath (e.g., ``"x.b"``). The value at that keypath is resolved and inserted at the splice location.
 
-The keypath is always looked up from the root of the configuration; unlike
-``__use__``, local variables and global variables aren't searched.
+The keypath's first part is looked up as a name in ``${...}`` is: in the
+local variables (from ``__let__``, ``__list.loop__`` and ``__list.filter__``),
+then the configuration from its root, then the template parameters and global
+variables. So ``__splice__`` can copy a dict or list held in a variable, which
+``${...}`` can't insert, as in ``{"__splice__": "item"}`` in the body of a
+``__list.loop__`` over a list of dicts.
 
 **Example**:
 

@@ -232,6 +232,21 @@ def test_resolution_error_in_body_keeps_its_own_keypath():
     assert exc.value.keypath == ("bar",)
 
 
+def test_other_smartconfig_error_in_body_is_passed_on_unchanged():
+    # given
+    schema: Schema = {"type": "any"}
+
+    # args.resolve validates the schema it is given, so a bad one raises an
+    # InvalidSchemaError, which is reported as itself, as from any function
+    cfg: ConfigurationDict = {
+        "foo": {"__python__": "return args.resolve('x', schema={'type': 'nope'})"},
+    }
+
+    # when
+    with pytest.raises(exceptions.InvalidSchemaError):
+        resolve(cfg, schema, functions=FUNCTIONS)
+
+
 def test_body_without_a_return_statement_is_an_error():
     # given
     schema: Schema = {

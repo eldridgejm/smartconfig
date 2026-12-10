@@ -153,9 +153,11 @@ Core functions
 
 ``__splice__``: ``"<keypath>"``
     A copy of the resolved value at the keypath, such as ``"a.b"`` or
-    ``"a.0"``, always looked up from the root (local and global variables are not
-    searched). The copy is converted under the destination's schema. Use it to
-    copy a dict, a list or ``None``, which ``${...}`` can't insert.
+    ``"a.0"``. Its first part is looked up as a name in ``${...}`` is (local
+    variables, the configuration from its root, template parameters, global
+    variables). The copy is converted under the destination's schema. Use it to
+    copy a dict, a list or ``None``, which ``${...}`` can't insert, including
+    one in a variable (a ``__list.loop__`` element, say).
 
 ``__template__``: ``<cfg>``
     Keeps the value as written and makes it a ``smartconfig.types.Template``,
@@ -527,6 +529,7 @@ Calling smartconfig from Python
 
     smartconfig.resolve(
         cfg, spec,                    # spec: a schema dict or a Prototype class
+        *,                            # the rest by keyword only
         converters=DEFAULT_CONVERTERS,
         functions=DEFAULT_FUNCTIONS,  # None: no functions
         global_variables=None,        # names visible in ${...}, used as given

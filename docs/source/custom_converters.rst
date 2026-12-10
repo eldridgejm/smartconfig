@@ -34,11 +34,14 @@ schema. A schema whose type has no converter is rejected with an
 Converters are responsible for validating their input and raising an appropriate
 exception if the input cannot be converted to the expected type. When a converter
 encounters invalid input, it should raise a :class:`smartconfig.exceptions.ConversionError`.
-This exception will be caught by `smartconfig` and re-raised with additional
-context about where in the configuration the error occurred. Any other
-exception escapes as it is, without a keypath, and isn't a `smartconfig`
-exception, so a converter should catch the errors it expects and raise a
-``ConversionError`` instead:
+This exception will be caught by `smartconfig` and re-raised as a
+:class:`~smartconfig.exceptions.ResolutionError` with the keypath of the value,
+its message the converter's. Any other exception (except an ``AssertionError``,
+taken for a bug in the converter) is also re-raised as a ``ResolutionError`` at
+the keypath, with the original as its ``__cause__``, but its message begins with
+the exception's type, as in ``ValueError: invalid literal for int() with base
+16: 'zz'``. So a converter should catch the errors it expects and raise a
+``ConversionError`` with a clear message instead:
 
 .. testcode:: python
 

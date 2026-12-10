@@ -25,7 +25,9 @@ from ._internals import (
 from .prototypes import Prototype, _is_prototype, instantiate, schema_of
 from ._schemas import validate_schema
 from ._utils import jinja_reserved_name_problem
-from . import stdlib as _stdlib
+from .stdlib.datetime import DATETIME_FUNCTIONS
+from .stdlib.dict import DICT_FUNCTIONS
+from .stdlib.list import LIST_FUNCTIONS
 
 
 # defaults =============================================================================
@@ -42,7 +44,9 @@ DEFAULT_CONVERTERS: dict[str, Callable] = {
 
 # the default functions used by resolve()
 DEFAULT_FUNCTIONS: _types.FunctionMapping = {
-    **_stdlib.DEFAULT_FUNCTIONS,
+    "datetime": DATETIME_FUNCTIONS,
+    "dict": DICT_FUNCTIONS,
+    "list": LIST_FUNCTIONS,
     **CORE_FUNCTIONS,
 }
 
@@ -230,6 +234,7 @@ def _make_resolution_context(
 def resolve[P: Prototype](
     cfg: _types.Configuration,
     spec: type[P],
+    *,
     converters: Mapping[str, Callable] = ...,
     functions: _types.FunctionMapping | None = ...,
     global_variables: Mapping[str, Any] | None = ...,
@@ -245,6 +250,7 @@ def resolve[P: Prototype](
 def resolve(
     cfg: _types.Configuration,
     spec: _types.Schema | _types.DynamicSchema,
+    *,
     converters: Mapping[str, Callable] = ...,
     functions: _types.FunctionMapping | None = ...,
     global_variables: Mapping[str, Any] | None = ...,
@@ -261,6 +267,7 @@ def resolve(
 def resolve(
     cfg: _types.Configuration,
     spec: _types.Schema | _types.DynamicSchema | type[Prototype],
+    *,
     converters: Mapping[str, Callable] = DEFAULT_CONVERTERS,
     functions: _types.FunctionMapping | None = DEFAULT_FUNCTIONS,
     global_variables: Mapping[str, Any] | None = None,
@@ -336,20 +343,29 @@ def resolve(
         If a global variable or ``inject_root_as`` has a name that Jinja reserves
         (``true``, ``false``, ``none``, ``True``, ``False``, ``None``, ``not`` or
         ``self``), since ``${...}`` could never refer to it.
+    TypeError
+        If ``spec`` is :class:`Prototype` itself rather than a subclass of it.
 
     """
+    # Prototype itself has no fields; without this check it would be taken for a
+    # dynamic schema (it is callable) and fail with "takes no arguments"
+    if spec is Prototype:
+        raise TypeError(
+            "resolve() needs a subclass of smartconfig.Prototype, not Prototype itself."
+        )
+
     if _is_prototype(spec):
         # resolved like the equivalent schema dict, so errors are the same
         resolved_dict = resolve(
             cfg,
             schema_of(spec),
-            converters,
-            functions,
-            global_variables,
-            inject_root_as,
-            filters,
-            preserve_type,
-            check_for_function_call,
+            converters=converters,
+            functions=functions,
+            global_variables=global_variables,
+            inject_root_as=inject_root_as,
+            filters=filters,
+            preserve_type=preserve_type,
+            check_for_function_call=check_for_function_call,
         )
         return instantiate(spec, resolved_dict)
 

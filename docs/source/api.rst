@@ -16,7 +16,7 @@ schema (see :ref:`prototypes`).
     structure of the configuration is described by a schema dictionary, or by a
     :class:`Prototype` subclass ``P``, in which case the result is an instance of
     ``P``. The ``options`` are the keyword arguments described below, from
-    ``converters`` on; they can also be passed by position.
+    ``converters`` on; they must be passed by keyword.
 
     Parameters
     ----------
@@ -108,6 +108,8 @@ schema (see :ref:`prototypes`).
         If the name of a global variable, or ``inject_root_as``, is one that
         ``${ ... }`` could never refer to: ``true``, ``True``, ``false``,
         ``False``, ``none``, ``None``, ``not`` or ``self``.
+    TypeError
+        If ``spec`` is :class:`Prototype` itself rather than a subclass of it.
 
 
 .. autofunction:: validate_schema
@@ -160,10 +162,59 @@ Constants
 
 .. currentmodule:: smartconfig.stdlib
 
-.. data:: DEFAULT_FUNCTIONS
+Standard Library
+----------------
 
-    A dictionary containing the standard library functions that are on by
-    default, organized by namespace (``datetime``, ``dict``, ``list``).
+The standard library's functions live in the modules of
+:mod:`smartconfig.stdlib`, one per namespace. Each module has a dictionary of
+its functions, keyed by the name they are called by in a configuration. The
+functions themselves are public too: each takes a
+:class:`~smartconfig.types.FunctionArgs` and is described, as it is called from
+a configuration, in :doc:`default_functions`.
+
+.. module:: smartconfig.stdlib.datetime
+
+.. data:: DATETIME_FUNCTIONS
+
+    The ``datetime`` namespace: ``at``, ``first``, ``offset`` and ``parse``.
+
+.. data:: at
+          first
+          offset
+          parse
+
+    See :ref:`func-datetime-at`, :ref:`func-datetime-first`,
+    :ref:`func-datetime-offset` and :ref:`func-datetime-parse`.
+
+.. module:: smartconfig.stdlib.dict
+
+.. data:: DICT_FUNCTIONS
+
+    The ``dict`` namespace: ``from_items``, ``update`` and ``update_shallow``.
+
+.. data:: from_items
+          update
+          update_shallow
+
+    See :ref:`func-dict-from-items`, :ref:`func-update` and
+    :ref:`func-update-shallow`.
+
+.. module:: smartconfig.stdlib.list
+
+.. data:: LIST_FUNCTIONS
+
+    The ``list`` namespace: ``concatenate``, ``filter``, ``loop``, ``range`` and
+    ``zip``.
+
+.. data:: concatenate
+          filter_
+          loop
+          range_
+          zip_
+
+    See :ref:`func-concatenate`, :ref:`func-filter`, :ref:`func-loop`,
+    :ref:`func-range` and :ref:`func-zip`. ``filter_``, ``range_`` and ``zip_``
+    have a trailing underscore so as not to shadow Python's builtins.
 
 .. module:: smartconfig.stdlib.python
 

@@ -291,7 +291,13 @@ else:
 
 @dataclasses.dataclass
 class FunctionArgs:
-    """Holds the arguments for a function call."""
+    """Holds the arguments for a function call.
+
+    smartconfig makes these and passes them to functions. Their attributes are
+    public, but making one yourself is not part of the public interface: fields
+    may be added in a minor version.
+
+    """
 
     #: The input to the function. This is read from the configuration.
     input: Configuration
@@ -431,6 +437,11 @@ type KeyPath = tuple[str, ...]
 @dataclasses.dataclass
 class ResolutionContext:
     """Holds information available at the time that a node is resolved.
+
+    smartconfig makes these (a function sees one as
+    ``args.resolution_context``). Their attributes are public, but making one
+    yourself is not part of the public interface: fields may be added in a
+    minor version.
 
     Attributes
     ----------

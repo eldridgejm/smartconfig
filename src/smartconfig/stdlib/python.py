@@ -58,10 +58,11 @@ def python(args: FunctionArgs) -> Configuration:
     Raises
     ------
     ResolutionError
-        If the input is not a string, is not valid Python, uses ``yield``, has no
-        return statement of its own, or raises an exception.
-        A ``ResolutionError`` raised while the body runs (by ``args.root``, say)
-        is passed on unchanged, with its own keypath.
+        If the input is not a string, is not valid Python, uses ``yield``, or has
+        no return statement of its own. An exception the body raises is wrapped
+        by the resolver as any function's is: smartconfig's own errors (a
+        ``ResolutionError`` from ``args.root``, say) pass on unchanged, and any
+        other becomes a ``ResolutionError`` at the call.
 
     """
     if not isinstance(args.input, str):
@@ -120,9 +121,6 @@ def python(args: FunctionArgs) -> Configuration:
     exec(code, namespace)
     body_function = namespace[_BODY_FUNCTION_NAME]
 
-    try:
-        return body_function(args)
-    except ResolutionError:
-        raise
-    except Exception as exc:
-        raise ResolutionError(f"{type(exc).__name__}: {exc}", args.keypath) from exc
+    # an exception from the body is wrapped by the resolver, as one from any
+    # function is: a ResolutionError at the call, with the exception as its cause
+    return body_function(args)

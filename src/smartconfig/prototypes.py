@@ -88,7 +88,7 @@ def schema(schema: _types.Schema | _types.DynamicSchema) -> _SchemaAnnotation:
     -------
     object
         Metadata for ``typing.Annotated``, or the value of a Prototype's
-        ``extra_keys`` class option.
+        ``extra_keys`` class option. Its class is private: use it only there.
 
     Raises
     ------
@@ -141,7 +141,8 @@ def template(
     Returns
     -------
     object
-        Metadata for ``typing.Annotated``.
+        Metadata for ``typing.Annotated``. Its class is private: use it only
+        there.
 
     Raises
     ------

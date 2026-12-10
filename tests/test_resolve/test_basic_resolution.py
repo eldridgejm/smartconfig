@@ -315,3 +315,12 @@ def test_a_schema_nested_too_deeply_is_a_resolution_error():
 
     # then
     assert "nested too deeply" in str(exc.value)
+
+
+def test_options_after_spec_must_be_passed_by_keyword():
+    # given
+    schema: Schema = {"type": "string"}
+
+    # when / then
+    with raises(TypeError):
+        resolve("x", schema, {"string": str})  # type: ignore[call-overload]

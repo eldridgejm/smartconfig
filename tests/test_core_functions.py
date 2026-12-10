@@ -582,31 +582,154 @@ def test_splice_raises_when_root_is_a_splice():
         )
 
 
-def test_splice_does_not_see_global_variables():
+def test_splice_copies_a_global_variable():
+    # given
+    schema: Schema = {
+        "type": "dict",
+        "required_keys": {"bar": {"type": "any"}},
+    }
+
+    cfg: ConfigurationDict = {"bar": {"__splice__": "baz"}}
+
+    # when — "baz" is a global variable, not in the configuration
+    result = resolve(
+        cfg,
+        schema,
+        functions={"splice": _splice},
+        global_variables={"baz": {"x": [1, 2]}},
+    )
+
+    # then
+    assert result == {"bar": {"x": [1, 2]}}
+
+
+def test_splice_copies_part_of_a_global_variable():
+    # given
+    cfg: ConfigurationDict = {"bar": {"__splice__": "baz.x"}}
+
+    # when
+    result = resolve(
+        cfg,
+        {"type": "any"},
+        functions={"splice": _splice},
+        global_variables={"baz": {"x": [1, 2]}},
+    )
+
+    # then
+    assert result == {"bar": [1, 2]}
+
+
+def test_splice_copies_a_loop_variable():
+    # given: ${ p } can't insert a dict, so __splice__ is the only way to copy one
+    cfg: ConfigurationDict = {
+        "people": [{"name": "a"}, {"name": "b"}],
+        "copies": {
+            "__list.loop__": {
+                "variable": "p",
+                "over": {"__splice__": "people"},
+                "in": {"__splice__": "p"},
+            }
+        },
+    }
+
+    # when
+    result = resolve(cfg, {"type": "any"})
+
+    # then
+    assert result["copies"] == [{"name": "a"}, {"name": "b"}]
+
+
+def test_splice_copies_a_let_variable():
+    # given
+    cfg: ConfigurationDict = {
+        "x": {
+            "__let__": {
+                "variables": {"point": {"a": 1, "b": "${ 1 + 1 }"}},
+                "in": {"__splice__": "point"},
+            }
+        }
+    }
+
+    # when
+    result = resolve(cfg, {"type": "any"}, functions=CORE_FUNCTIONS)
+
+    # then
+    assert result == {"x": {"a": 1, "b": "2"}}
+
+
+def test_splice_finds_a_local_variable_before_a_key_of_the_root():
+    # given: names are looked up as in ${...}: local variables first
+    cfg: ConfigurationDict = {
+        "point": {"a": 0},
+        "x": {
+            "__let__": {
+                "variables": {"point": {"a": 1}},
+                "in": {"__splice__": "point"},
+            }
+        },
+    }
+
+    # when
+    result = resolve(cfg, {"type": "any"}, functions=CORE_FUNCTIONS)
+
+    # then
+    assert result["x"] == {"a": 1}
+
+
+def test_splice_finds_a_key_of_the_root_before_a_global_variable():
+    # given
+    cfg: ConfigurationDict = {"baz": [1], "bar": {"__splice__": "baz"}}
+
+    # when
+    result = resolve(
+        cfg,
+        {"type": "any"},
+        functions={"splice": _splice},
+        global_variables={"baz": [2]},
+    )
+
+    # then
+    assert result["bar"] == [1]
+
+
+def test_splice_converts_a_global_variable_to_the_target_schema():
     # given
     schema: Schema = {
         "type": "dict",
         "required_keys": {
-            "foo": {"type": "integer"},
-            "bar": {"type": "integer"},
+            "bar": {"type": "list", "element_schema": {"type": "integer"}}
         },
     }
 
-    cfg: ConfigurationDict = {
-        "foo": 1,
-        "bar": {"__splice__": "baz"},
-    }
+    cfg: ConfigurationDict = {"bar": {"__splice__": "baz"}}
 
-    # when — "baz" exists as a global variable but not in the config
-    with pytest.raises(exceptions.ResolutionError) as exc:
-        resolve(
-            cfg,
-            schema,
-            functions={"splice": _splice},
-            global_variables={"baz": 44},
-        )
+    # when
+    result = resolve(
+        cfg,
+        schema,
+        functions={"splice": _splice},
+        global_variables={"baz": ["1", "2"]},
+    )
 
-    assert "Keypath 'baz' does not exist." in str(exc.value)
+    # then
+    assert result == {"bar": [1, 2]}
+
+
+def test_splice_at_the_root_copies_a_global_variable():
+    # given: the root has no keys while it is being evaluated, but the global
+    # variables are there
+    cfg: ConfigurationDict = {"__splice__": "baz"}
+
+    # when
+    result = resolve(
+        cfg,
+        {"type": "any"},
+        functions={"splice": _splice},
+        global_variables={"baz": {"x": 1}},
+    )
+
+    # then
+    assert result == {"x": 1}
 
 
 # let ==================================================================================

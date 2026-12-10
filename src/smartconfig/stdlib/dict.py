@@ -97,3 +97,5 @@ DICT_FUNCTIONS: FunctionMapping = {
     "update": update,
     "update_shallow": update_shallow,
 }
+
+__all__ = ["DICT_FUNCTIONS", "from_items", "update", "update_shallow"]

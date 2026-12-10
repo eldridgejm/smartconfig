@@ -9,7 +9,6 @@ from .exceptions import ResolutionError, UnexpectedTemplateError
 from ._utils import jinja_reserved_name_problem
 from ._internals import (
     ResolutionMode,
-    _DictNode,
     _FunctionCallNode,
     _ListNode,
     _ValueNode,
@@ -20,47 +19,49 @@ from ._internals import (
     _view,
     _expand_use,
     _is_in_progress,
+    _look_up_keypath,
 )
 
 
 @_types.Function.new(resolve_input=False)
 def _splice(args: _types.FunctionArgs) -> _ConcreteNode:
-    """Copy a subtree from elsewhere in the configuration.
+    """Copy a value from elsewhere in the configuration, or from a variable.
 
-    ``args.input`` should be a string keypath (e.g., ``"foo.bar"``). The node at
-    that keypath is resolved, then rebuilt under the destination's schema so that
-    type conversion is applied according to the splice destination.
+    ``args.input`` should be a string keypath (e.g., ``"foo.bar"``). Its first part
+    is looked up as a name in ``${...}`` is: in the local variables, then the
+    configuration from its root, then the template parameters and global variables
+    (see _look_up_keypath). The value found is resolved, then rebuilt under the
+    destination's schema so that type conversion is applied according to the
+    splice destination.
 
     """
     if not isinstance(args.input, str):
         raise ResolutionError("Input to 'splice' must be a string.", args.keypath)
-    root = args._root_node
-    assert isinstance(root, (_DictNode, _ListNode, _FunctionCallNode))
-    # if the root is a function call still being evaluated (this splice is in its
-    # input or its output, however deeply), the configuration is that call's output
-    # and has no keys yet. Looking the keypath up would evaluate the root again,
-    # which would be reported as a circular reference. ${...} and __use__ skip the
-    # root in this case too (see _Node._look_up_name)
-    if isinstance(root, _FunctionCallNode) and _is_in_progress(root.evaluate):
-        raise ResolutionError(
-            f"Keypath '{args.input}' does not exist: the configuration is the output "
-            "of the function call at its root, which is still being evaluated, so "
-            "there is nothing to copy from yet.",
-            args.keypath,
-        )
+    fcn = args._function_call_node
     try:
-        source_node = root.get_keypath(args.input)
+        value = _look_up_keypath(fcn, args.input)
     except KeyError:
+        # if the root is a function call still being evaluated (this splice is in
+        # its input or its output, however deeply), the configuration is that
+        # call's output and has no keys yet, so the lookup skipped it (see
+        # _Node._look_up_name). Say so, rather than only that the keypath is missing
+        root = args._root_node
+        if isinstance(root, _FunctionCallNode) and _is_in_progress(root.evaluate):
+            raise ResolutionError(
+                f"Keypath '{args.input}' does not exist: the configuration is the "
+                "output of the function call at its root, which is still being "
+                "evaluated, so there is nothing to copy from yet.",
+                args.keypath,
+            )
         raise ResolutionError(f"Keypath '{args.input}' does not exist.", args.keypath)
 
-    # Resolve the source, then rebuild with the target schema so that type
-    # conversion is applied according to the splice destination. The rebuild is
-    # in RAW mode because the data is already resolved: resolving it again would
-    # interpolate a __raw__ value like "${b}" or evaluate a dict like
-    # {"__splice__": "c"} that __raw__ produced.
-    return args._function_call_node.node_in_place(
-        source_node.resolve(), ResolutionMode.RAW
-    )
+    # Rebuild the value with the target schema so that type conversion is applied
+    # according to the splice destination. A container found in the configuration
+    # is unresolved; make_node resolves it. The rebuild is in RAW mode because the
+    # data is already resolved: resolving it again would interpolate a __raw__
+    # value like "${b}" or evaluate a dict like {"__splice__": "c"} that __raw__
+    # produced. A variable's value is used as given, as in ${...}.
+    return fcn.node_in_place(value, ResolutionMode.RAW)
 
 
 @_types.Function.new(resolve_input=False)

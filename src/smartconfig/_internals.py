@@ -1597,7 +1597,14 @@ class _ValueNode(_Node):
                 f'No converter provided for type: "{self.type_}".', self.keypath
             )
 
-        return converter(value)
+        # an exception that isn't smartconfig's (a ValueError from int(), say) is
+        # wrapped as one from a function is, so that it gets this value's keypath
+        try:
+            return converter(value)
+        except _NOT_WRAPPED:
+            raise
+        except Exception as exc:
+            raise _wrapped(exc, self.keypath) from exc
 
 
 # _FunctionCallNode --------------------------------------------------------------------

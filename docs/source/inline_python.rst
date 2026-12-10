@@ -274,6 +274,7 @@ Every problem with the code is reported as a
 
     Cannot resolve keypath "ratio": ZeroDivisionError: division by zero
 
-A ``ResolutionError`` raised while the code runs, such as one from reading a value
-with ``args.root`` that can't be resolved, is passed on unchanged, so it gives the
-keypath of the value with the problem.
+smartconfig's own errors raised while the code runs are passed on unchanged, as
+they are from any function. A ``ResolutionError`` from reading a value with
+``args.root`` that can't be resolved, say, gives the keypath of the value with
+the problem.
