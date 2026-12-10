@@ -1,5 +1,56 @@
 # Changelog
 
+smartconfig follows [semantic versioning](https://semver.org) from version 1.0.0
+on. Each change is listed under "Unreleased" until it is released, as
+**Breaking**, **Added** or **Fixed**.
+
+## Unreleased
+
+### Breaking
+
+- `resolve()` takes only `cfg` and `spec` by position. Its other arguments
+  (`converters`, `functions`, `global_variables`, `inject_root_as`, `filters`,
+  `preserve_type`, `check_for_function_call`) must be passed by keyword.
+- `smartconfig.stdlib.DEFAULT_FUNCTIONS` is removed. It held only the stdlib
+  namespaces, unlike `smartconfig.DEFAULT_FUNCTIONS`, which holds the core
+  functions too. Use `smartconfig.DEFAULT_FUNCTIONS`, or the stdlib modules'
+  own dictionaries.
+- An exception raised by the code of the inline `python` function is handled
+  as one from any function is: smartconfig's own errors, such as an
+  `InvalidSchemaError` from `args.resolve`, pass on as themselves (they were
+  wrapped in a `ResolutionError`). Any other exception is still a
+  `ResolutionError` at the call, as before.
+- `__splice__` looks its keypath up as `${...}` looks up a name: in the local
+  variables, then the configuration from its root, then the template
+  parameters and global variables. It used to look only from the root. So it
+  can copy a dict or list held in a variable, such as a `__list.loop__`
+  element, which nothing could before. A splice whose first part names both a
+  local variable and a key of the root now copies the variable.
+- An exception other than `ConversionError` raised by a converter is a
+  `ResolutionError` at the value's keypath, with the exception as its
+  `__cause__`, as one raised by a function or a filter is. It used to escape
+  as it was, without a keypath. An `AssertionError` still escapes as it is.
+
+### Added
+
+- The standard library modules are documented as public: the dictionaries
+  `smartconfig.stdlib.list.LIST_FUNCTIONS`, `smartconfig.stdlib.dict.DICT_FUNCTIONS`
+  and `smartconfig.stdlib.datetime.DATETIME_FUNCTIONS`, and the functions in them
+  (such as `smartconfig.stdlib.datetime.parse`).
+- The docs say that `FunctionArgs` and `ResolutionContext` are made by
+  smartconfig: their attributes are public, but not their constructors.
+
+### Fixed
+
+- `resolve(cfg, smartconfig.Prototype)`, with the base class itself, raises a
+  `TypeError` that says to pass a subclass. It used to fail with
+  "Prototype() takes no arguments", wrapped in a `ResolutionError`.
+
+## 1.0.0
+
+The first stable release. Earlier versions were pre-1.0, and any of them could
+change the interface.
+
 ## 0.8.1
 
 ### The documentation ships with the package
